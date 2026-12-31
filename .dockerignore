@@ -1,0 +1,7 @@
+.git
+*.ipynb
+*.png
+images
+# The data folders are shared as volumes instead
+raw
+clean

@@ -2,8 +2,8 @@ import pandas as pd
 import numpy as np
 import sqlite3
 
-def extract(file_path):
-    r = pd.read_csv(file_path)
+def extract(file_path, skiprows=0):
+    r = pd.read_csv(file_path, skiprows=skiprows)
     return r
 
 def transform(table, season):
@@ -24,6 +24,12 @@ def transform(table, season):
     df['goals_for'] = np.where(df.ishome, df['FTHG'], df['FTAG'])
     df['goals_against'] = np.where(df.ishome, df['FTAG'], df['FTHG'])
 
+    # Only some season files have expected goals (xG), so leave it empty when it's missing
+    if 'HxG' in df.columns:
+        df['xg_for'] = np.where(df.ishome, df['HxG'], df['AxG'])
+    else:
+        df['xg_for'] = np.nan
+
     conditions = [
     df['goals_for'] > df['goals_against'],
     df['goals_for'] < df['goals_against'],
@@ -39,7 +45,29 @@ def transform(table, season):
     df['match_number'] = np.arange(1, len(df)+1)
     df['total_points'] = df['points'].cumsum()
 
-    return df[['season','match_number','Date', 'opponent', 'venue','goals_for','goals_against','shots_for','shots_against','on_target_for','on_target_against','results','points','total_points']]
+    return df[['season','match_number','Date', 'opponent', 'venue','goals_for','goals_against','shots_for','shots_against','on_target_for','on_target_against','xg_for','results','points','total_points']]
+
+def transform_players(table, season):
+    df = table[(table['Player'] != "Squad Total") & (table['Player'] != "Opponent Total")].copy()
+
+    df = df[['Player', 'Pos', 'Age', 'MP', 'Min', 'Gls', 'Ast']]
+    df = df.rename(columns={
+        'Player': 'player',
+        'Pos': 'position',
+        'Age': 'age',
+        'MP': 'matches_played',
+        'Min': 'minutes',
+        'Gls': 'goals',
+        'Ast': 'assists'
+    })
+
+    # Players who never played have blanks, so 0 is the right value for these columns
+    numbers = ['matches_played', 'minutes', 'goals', 'assists']
+    df[numbers] = df[numbers].fillna(0).astype(int)
+    df['age'] = df['age'].astype(int)
+
+    df['season'] = season
+    return df
 
 def load(table, path):
     table.to_csv(path, index= False)
@@ -75,7 +103,10 @@ def main():
     load_to_db(final_table, './clean/barcelona.db', 'matches')
     print(len(final_table))
 
+    players_raw = extract('./raw/players.csv', skiprows=5)
+    players = transform_players(players_raw, '2025/26')
+    load_to_db(players, './clean/barcelona.db', 'players')
+
 
 if __name__ == "__main__":
     main()
-
