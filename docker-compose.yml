@@ -1,12 +1,14 @@
 name: fc-barcelona
 
 services:
-  # Runs once: raw CSV files -> clean database
+  # Runs once: download new matches, then raw CSV files -> clean database
+  # If the download fails, it says so and uses the match file you already have
   pipeline:
     build: .
     image: fc-barcelona-app
+    command: sh -c "python download.py || echo 'DOWNLOAD FAILED - using the saved match file'; python pipeline.py"
     volumes:
-      - ./raw:/app/raw:ro
+      - ./raw:/app/raw
       - ./clean:/app/clean
 
   # Starts after the pipeline has finished: http://localhost:8502
