@@ -53,7 +53,6 @@ scorers = pd.read_sql("""
     WHERE goals >= 3
     ORDER BY goals DESC
 """, connection)
-connection.close()
 
 last_season = points_race[points_race['season'] == '2025/26']
 this_season = points_race[points_race['season'] == '2026/27']
@@ -163,3 +162,24 @@ ax.set_xlabel('Goals (players with 3 or more)')
 
 fig.tight_layout()
 st.pyplot(fig)
+
+# Table: every match in the chosen season, newest first
+st.subheader("All matches")
+season = st.selectbox("Choose a season", ['2026/27', '2025/26'])
+
+match_list = pd.read_sql("""
+    SELECT
+        match_number AS "Match",
+        DATE(Date) AS "Date",
+        opponent AS "Opponent",
+        venue AS "Venue",
+        goals_for AS "Goals for",
+        goals_against AS "Goals against",
+        results AS "Result"
+    FROM matches
+    WHERE season = ?
+    ORDER BY match_number DESC
+""", connection, params=(season,))
+connection.close()
+
+st.dataframe(match_list, hide_index=True)
