@@ -1,4 +1,4 @@
-"""Run the Barcelona pipeline every Monday at 08:00 UTC, then check the result."""
+"""Every Monday at 08:00 UTC: download new matches, run the pipeline, then check the result."""
 from datetime import datetime, timedelta
 
 from airflow.providers.standard.operators.bash import BashOperator
@@ -13,6 +13,12 @@ with DAG(
     catchup=False,
     default_args={'retries': 1, 'retry_delay': timedelta(minutes=1)},
 ):
+    download_matches = BashOperator(
+        task_id='download_matches',
+        bash_command='python download.py',
+        cwd=PROJECT,
+    )
+
     run_pipeline = BashOperator(
         task_id='run_pipeline',
         bash_command='python pipeline.py',
@@ -25,4 +31,4 @@ with DAG(
         cwd=PROJECT,
     )
 
-    run_pipeline >> check_data
+    download_matches >> run_pipeline >> check_data

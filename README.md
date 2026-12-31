@@ -1,8 +1,8 @@
 # Is this season's Barcelona better than last season's?
 
-A small data pipeline that compares FC Barcelona's first 18 La Liga matches of 2026/27 with the first 18 of 2025/26.
+A small data pipeline that downloads La Liga results and compares FC Barcelona's 2026/27 season with the same number of matches from 2025/26.
 
-**Short answer:** yes, so far. They have 5 more points and 20 more goals. But they have also scored 12.5 more goals than their chances suggest, which is hard to keep up.
+**Short answer after 18 matches (21 December 2026):** yes, so far. They have 5 more points and 20 more goals. But they have also scored 12.5 more goals than their chances suggest, which is hard to keep up.
 
 | First 18 matches | 2025/26 | 2026/27 |
 |---|---|---|
@@ -18,18 +18,19 @@ A small data pipeline that compares FC Barcelona's first 18 La Liga matches of 2
 ## How it works
 
 ```
-raw CSV files  ->  pipeline.py  ->  SQLite database  ->  dashboard.py
-                   (extract,         (matches and
-                    transform,        players tables)
-                    load)
+download.py  ->  raw CSV files  ->  pipeline.py  ->  SQLite database  ->  dashboard.py
+                                    (extract,         (matches and
+                                     transform,        players tables)
+                                     load)
 ```
 
 | File | What it does |
 |---|---|
+| `download.py` | Gets this season's newest results, and keeps the old file if the new one looks wrong |
 | `pipeline.py` | Reads the raw files, reshapes them to Barcelona's point of view, and saves them |
 | `checks.py` | Stops with an error if the saved data looks wrong |
-| `dashboard.py` | Shows five charts from the database |
-| `dags/barcelona_dag.py` | Tells Airflow to run the pipeline, then the checks, every Monday at 08:00 UTC |
+| `dashboard.py` | Shows six charts from the database |
+| `dags/barcelona_dag.py` | Tells Airflow to download, run the pipeline, then the checks, every Monday at 08:00 UTC |
 | `barcelona_2026vs2027.ipynb` | The notebook where the analysis started |
 
 **Tools:** Python, pandas, SQLite, SQL, Streamlit, Docker and Airflow.
@@ -68,6 +69,7 @@ docker compose --profile airflow down
 
 ```bash
 pip install -r requirements.txt
+python download.py
 python pipeline.py
 python checks.py
 streamlit run dashboard.py
@@ -76,11 +78,11 @@ streamlit run dashboard.py
 ## Good to know
 
 - La Liga only: no Champions League or cup matches.
-- The first 18 opponents were not all the same in both seasons.
+- The opponents were not all the same in both seasons.
 - Expected goals (xG) are only available for 2026/27, so the two seasons' xG can't be compared.
 - Player goals add up to 94, while the team scored 95 in the match results.
-- The pipeline reads the files in `raw/`. It doesn't download new ones, so replace them to update the data.
-- The chart titles are written by hand for the first 18 matches.
+- Only the match file is downloaded. The player file is updated by hand.
+- The dashboard updates itself with new matches. The results table and image in this README don't.
 
 ## Data
 
