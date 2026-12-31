@@ -1,0 +1,4 @@
+# Airflow, plus the two libraries the pipeline needs
+FROM apache/airflow:slim-3.4.1-python3.12
+
+RUN pip install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" pandas==2.3.3 numpy==2.3.5

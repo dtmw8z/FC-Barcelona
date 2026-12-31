@@ -1,0 +1,40 @@
+name: fc-barcelona
+
+services:
+  # Runs once: raw CSV files -> clean database
+  pipeline:
+    build: .
+    image: fc-barcelona-app
+    volumes:
+      - ./raw:/app/raw:ro
+      - ./clean:/app/clean
+
+  # Starts after the pipeline has finished: http://localhost:8502
+  dashboard:
+    image: fc-barcelona-app
+    command: streamlit run dashboard.py --server.address=0.0.0.0 --server.headless=true
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8502:8501"
+    volumes:
+      - ./clean:/app/clean
+
+  # Runs the pipeline on a schedule: http://localhost:8080
+  # Only starts when you ask for it: docker compose --profile airflow up
+  airflow:
+    profiles: ["airflow"]
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    image: fc-barcelona-airflow
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - .:/opt/airflow/project
